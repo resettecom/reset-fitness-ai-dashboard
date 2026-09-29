@@ -341,44 +341,20 @@ function TestChatPanel({ agentId, saveVersion }) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
-  // Session id returned by the backend on the first message of a test
-  // conversation, sent back on every message after that — without this,
-  // every message would land in a brand-new session and multi-turn
-  // flows (like the booking confirmation "yes/no") could never work.
   const [sessionId, setSessionId] = useState(null);
-  // True right after a config save, until the next message is actually
-  // sent — drives the banner + pulsing Send button below.
   const [needsRetest, setNeedsRetest] = useState(false);
   const isFirstRender = useRef(true);
   const chatLogRef = useRef(null);
 
-  // Config was just saved (or reset): the agent's behavior changed
-  // mid-conversation, so the old chat history and session are now
-  // testing a persona that no longer exists. Start clean and prompt
-  // the admin to actually verify the change, rather than silently
-  // leaving a stale conversation sitting there.
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    setMessages([]);
-    setSessionId(null);
-    setNeedsRetest(true);
-    setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (isFirstRender.current) { isFirstRender.current = false; return; }
+    setMessages([]); setSessionId(null); setNeedsRetest(true); setError(null);
   }, [saveVersion]);
 
   useEffect(() => {
-    if (chatLogRef.current) {
-      chatLogRef.current.scrollTop = chatLogRef.current.scrollHeight;
-    }
-  }, [messages]);
+    if (chatLogRef.current) chatLogRef.current.scrollTop = chatLogRef.current.scrollHeight;
+  }, [messages, sending]);
 
-  // textOverride lets the Yes/No confirm buttons send a fixed reply
-  // without going through the input box — same call the member's own
-  // typed "yes"/"no" would make, so booking_gate.py's _is_affirmative()
-  // handles it identically either way.
   async function handleSend(textOverride) {
     const text = (textOverride ?? input).trim();
     if (!text || sending) return;
@@ -389,7 +365,10 @@ function TestChatPanel({ agentId, saveVersion }) {
     try {
       const res = await testChat(agentId, text, sessionId);
       setSessionId(res.session_id);
-      setMessages((m) => [...m, { role: "assistant", content: res.reply }]);
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", content: res.reply, awaitingConfirmation: !!res.awaiting_confirmation },
+      ]);
       setNeedsRetest(false);
     } catch (err) {
       setError(err.message);
@@ -398,15 +377,10 @@ function TestChatPanel({ agentId, saveVersion }) {
     }
   }
 
-  function handleQuickReply(value) {
-    handleSend(value);
-  }
+  function handleQuickReply(value) { handleSend(value); }
 
   function handleKeyDown(e) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
   }
 
   return (
@@ -434,29 +408,16 @@ function TestChatPanel({ agentId, saveVersion }) {
                 </div>
               );
             }
-            const { text, hasConfirmButtons } = stripConfirmSentinel(m.content);
-            // Only the LAST message gets live buttons — once the member
-            // (or admin, here) replies, that pending booking is resolved
-            // one way or another, so an older confirm question showing
-            // clickable buttons again would be stale and misleading.
             const isLatest = i === messages.length - 1;
             return (
               <div key={i} className="chat-msg assistant">
-                {renderMessageContent(text)}
-                {hasConfirmButtons && isLatest && (
+                {renderMessageContent(m.content)}
+                {m.awaitingConfirmation && isLatest && (
                   <div className="confirm-buttons">
-                    <button
-                      className="btn"
-                      onClick={() => handleQuickReply("yes")}
-                      disabled={sending}
-                    >
+                    <button className="btn" onClick={() => handleQuickReply("yes")} disabled={sending}>
                       Yes, book it
                     </button>
-                    <button
-                      className="btn-secondary"
-                      onClick={() => handleQuickReply("no")}
-                      disabled={sending}
-                    >
+                    <button className="btn-secondary" onClick={() => handleQuickReply("no")} disabled={sending}>
                       No
                     </button>
                   </div>
@@ -464,6 +425,13 @@ function TestChatPanel({ agentId, saveVersion }) {
               </div>
             );
           })
+        )}
+        {sending && (
+          <div className="chat-msg assistant typing-bubble">
+            <span className="typing-dot" />
+            <span className="typing-dot" />
+            <span className="typing-dot" />
+          </div>
         )}
       </div>
 

@@ -414,7 +414,7 @@ textarea {
 }
 
 .chat-log {
-  max-height: 320px;
+  max-height: 70%;
   overflow-y: auto;
   margin-bottom: 12px;
 }
@@ -438,6 +438,42 @@ textarea {
   background: var(--bg-subtle);
   border: 1px solid var(--line);
   color: var(--ink);
+}
+
+.typing-bubble {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 12px 14px;
+}
+
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.4;
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typing-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
 }
 
 .chat-bullets {
@@ -527,17 +563,20 @@ textarea {
 .agent-layout-right {
   height: 100%;
   min-width: 0;
+  min-height: 0;
 }
 
 .chat-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
   margin-bottom: 0;
 }
 
 .chat-panel .chat-log {
   flex: 1;
+  min-height: 0;
   max-height: none;
   overflow-y: auto;
   border: 1px solid var(--line);
@@ -548,6 +587,7 @@ textarea {
 
 .chat-panel .chat-input-row {
   margin-top: 12px;
+  flex-shrink: 0;
 }
 
 .chat-panel .chat-input-row input {
@@ -616,4 +656,15 @@ textarea {
   50% {
     box-shadow: 0 0 0 7px rgba(224, 0, 0, 0);
   }
+}
+
+.confirm-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.confirm-buttons .btn,
+.confirm-buttons .btn-secondary {
+  padding: 7px 14px;
+  font-size: 13px;
 }
