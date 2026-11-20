@@ -35,10 +35,10 @@ export default function LoginPage() {
         <h2>Agent Console</h2>
         {error && <div className="error-box">{error}</div>}
         <form onSubmit={handleSubmit}>
-          <label htmlFor="username">Username</label>
+          <label htmlFor="username">Email</label>
           <input
             id="username"
-            type="text"
+            type="email"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoFocus

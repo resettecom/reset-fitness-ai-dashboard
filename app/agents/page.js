@@ -93,15 +93,6 @@ export default function AgentsPage() {
             })}
             <div className="agent-tile coming-soon">
               <div className="agent-tile-top">
-                <div className="agent-avatar">W</div>
-                <span className="model-badge coming-soon-badge">Coming soon</span>
-              </div>
-              <div className="slug">whatsapp</div>
-              <h3>WhatsApp Agent</h3>
-              <div className="desc">Helps Reset Fitness members book classes and get support over WhatsApp.</div>
-            </div>
-            <div className="agent-tile coming-soon">
-              <div className="agent-tile-top">
                 <div className="agent-avatar">S</div>
                 <span className="model-badge coming-soon-badge">Coming soon</span>
               </div>

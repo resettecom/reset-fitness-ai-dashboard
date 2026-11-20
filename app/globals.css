@@ -306,6 +306,7 @@ label:first-child {
 }
 
 input[type="text"],
+input[type="email"],
 input[type="password"],
 select,
 textarea {
@@ -321,6 +322,7 @@ textarea {
 }
 
 input[type="text"]:focus,
+input[type="email"]:focus,
 input[type="password"]:focus,
 select:focus,
 textarea:focus {
@@ -553,6 +555,10 @@ textarea {
   min-height: 0;
 }
 
+.agent-layout.left-collapsed {
+  grid-template-columns: auto 1fr;
+}
+
 .agent-layout-left {
   min-width: 0;
   height: 100%;
@@ -564,6 +570,265 @@ textarea {
   height: 100%;
   min-width: 0;
   min-height: 0;
+  /* The goal form (member-goal-setter) is taller than the viewport-fixed
+     column; the chat panel manages its own height so this is a no-op there. */
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Member goal setter's "Generate goal" form: header (with the Generate
+   button) stays fixed, the form below scrolls. */
+.goal-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+.goal-panel-header {
+  flex-shrink: 0;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.goal-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+/* --- Generate goal form: sections, fields, chips, result --- */
+.goal-section {
+  background: #efefef;
+  border: 1px solid #dcdcdc;
+  border-radius: 12px;
+  padding: 16px 18px 18px;
+  margin-bottom: 14px;
+}
+
+.goal-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.goal-details-intro {
+  margin: 22px 2px 10px;
+}
+
+.goal-details-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px 16px;
+}
+
+.goal-grid-sessions {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  margin-top: 6px;
+}
+
+/* Label on top, control pinned to the bottom - so controls line up across a
+   row even when one label wraps to two lines. */
+.goal-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.goal-field > .goal-q,
+.goal-field > .goal-hint {
+  flex: 1;
+}
+
+.goal-field input[type="text"],
+.goal-field select {
+  height: 40px;
+}
+
+/* Custom select: one chevron on every browser, muted until a value is picked. */
+.goal-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%23737373' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 34px;
+  cursor: pointer;
+}
+
+.goal-select.empty {
+  color: var(--muted);
+}
+
+.goal-field input:focus,
+.goal-field select:focus {
+  box-shadow: 0 0 0 3px rgba(224, 0, 0, 0.12);
+}
+
+.goal-field-wide {
+  grid-column: 1 / -1;
+}
+
+.goal-q {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+
+.goal-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.goal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.goal-chip {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.goal-chip:hover {
+  border-color: var(--muted);
+}
+
+.goal-chip.on {
+  background: var(--danger-bg);
+  border-color: var(--red);
+  color: var(--red-dark);
+  font-weight: 600;
+}
+
+.goal-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  align-self: end;
+  padding-bottom: 10px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.goal-check input {
+  width: auto;
+}
+
+.goal-result {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--red);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.goal-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.goal-result-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.goal-result-total {
+  background: var(--danger-bg);
+  color: var(--red-dark);
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+
+.goal-bar-row {
+  display: grid;
+  grid-template-columns: 170px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+
+.goal-bar-track {
+  height: 8px;
+  background: #eee;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.goal-bar-fill {
+  height: 100%;
+  background: var(--red);
+  border-radius: 999px;
+}
+
+.goal-bar-value {
+  text-align: right;
+  font-weight: 700;
+}
+
+.goal-reasoning {
+  margin-top: 14px;
+  background: #efefef;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.goal-reasoning-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.goal-footer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.goal-panel-footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .chat-panel {
