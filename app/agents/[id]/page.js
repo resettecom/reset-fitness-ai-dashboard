@@ -23,7 +23,7 @@ import {
 } from "../../../lib/api";
 import WhatsAppQr from "./WhatsAppQr";
 import RecommendationPanel from "./RecommendationPanel";
-
+import PromptHistory from "./PromptHistory";
 export default function AgentDetailPage() {
   const router = useRouter();
   const params = useParams();
@@ -209,6 +209,15 @@ function ConfigPanel({ agent, onSaved }) {
         </button>
         {!dirty && savedAt && <span className="saved-tag">Saved — takes effect on the next message</span>}
       </div>
+
+      <PromptHistory
+        agentId={agent.id}
+        onRestored={(res) => {
+          setSystemPrompt(res.system_prompt);
+          setSavedAt(new Date());
+          onSaved();
+        }}
+      />
     </div>
   );
 }

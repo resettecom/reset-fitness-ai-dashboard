@@ -14,16 +14,20 @@ const REASONS = {
   usual_time_changed: "Usual class, time changed",
   similar_class: "Similar class",
   goal_match: "Matches their goal",
+  favourite_match: "Most-attended classes",
   health_conservative: "Gentle option (health rules)",
   new_member_assessment: "Assessment first",
-  recovery: "Recovery",
 };
+
+// The "Assessments done" chips are hidden for now. Set to true to show them again.
+const SHOW_ASSESSMENTS = false;
 
 const MISSING_LABEL = {
   goal: "Goal",
   frequency_per_week: "Exercise frequency",
   has_health_condition: "Health conditions",
   recent_attendance: "Attendance history",
+  attendance_summary: "Attendance summary",
   assessments_done: "Assessments done",
 };
 
@@ -51,6 +55,8 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
     setResult(null);
     try {
       const res = await loadRecommendationContext(agentId, memberId.trim(), planWeek, facilityId.trim());
+      const rec = await generateRecommendation(agentId, { ...res.context, plan_week: planWeek }, facilityId.trim());
+      setResult(rec);
       setLoaded(res);
       setCtx(res.context);
     } catch (err) {
@@ -88,8 +94,8 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
       <div>
         <h2 style={{ margin: 0 }}>Recommendation test</h2>
         <div className="sub">
-          Enter a member id. The agent uses its CRM tools to load that member&apos;s details, then generates next
-          week&apos;s picks. Nothing is saved or booked.
+          Enter a member id and facility id. The agent loads that member&apos;s details from the CRM and generates
+          the picks in one step. Nothing is saved or booked.
         </div>
       </div>
 
@@ -132,7 +138,7 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
         </div>
         {!loaded ? (
           <button className="btn" onClick={handleLoad} disabled={loading || !memberId}>
-            {loading ? "Loading from CRM…" : "Load from CRM"}
+            {loading ? "Getting recommendations…" : "Get recommendations"}
           </button>
         ) : (
           <button className="btn-secondary" onClick={handleStartOver} disabled={generating}>
@@ -141,135 +147,7 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
         )}
       </div>
 
-      {/* Step 2: what the CRM tools found */}
-      {loaded && ctx && (
-        <>
-          {loaded.notes.length > 0 && (
-            <div className="retest-banner">
-              {loaded.notes.map((n, i) => (
-                <div key={i}>{n}</div>
-              ))}
-            </div>
-          )}
-
-          <section className="goal-section">
-            <div className="goal-section-title">Member details from the CRM</div>
-            {missing.size > 0 && (
-              <div className="sub" style={{ marginBottom: 10 }}>
-                Highlighted fields were not found in the CRM. Set them by hand to test.
-              </div>
-            )}
-            <div className="goal-grid">
-              {/* Goal, exercise frequency and health condition are not used yet; recommendations use attendance only.
-              <Field label="Goal" missing={missing.has("goal")}>
-                <select className="goal-select" value={ctx.goal || ""} onChange={(e) => set({ goal: e.target.value || null })}>
-                  <option value="">— Not specified —</option>
-                  {options.goals.map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Exercise frequency" missing={missing.has("frequency_per_week")}>
-                <select
-                  className="goal-select"
-                  value={ctx.frequency_per_week || ""}
-                  onChange={(e) => set({ frequency_per_week: e.target.value || null })}
-                >
-                  <option value="">— Not specified —</option>
-                  {options.frequencies.map((f) => (
-                    <option key={f} value={f}>{f}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Health condition (any other than None)" missing={missing.has("has_health_condition")}>
-                <label className="goal-check" style={{ margin: 0 }}>
-                  <input
-                    type="checkbox"
-                    checked={!!ctx.has_health_condition}
-                    onChange={(e) => set({ has_health_condition: e.target.checked })}
-                  />
-                  <span>Has a condition (limits the picks to gentle classes)</span>
-                </label>
-              </Field>
-              */}
-              <Field label="Assessments done" missing={missing.has("assessments_done")}>
-                <div className="goal-chips">
-                  {options.assessments.map((a) => {
-                    const on = ctx.assessments_done.includes(a);
-                    return (
-                      <button
-                        key={a}
-                        type="button"
-                        className={`goal-chip${on ? " on" : ""}`}
-                        onClick={() =>
-                          set({ assessments_done: on ? ctx.assessments_done.filter((x) => x !== a) : [...ctx.assessments_done, a] })
-                        }
-                      >
-                        {a}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Field>
-            </div>
-
-            <div style={{ marginTop: 14 }}>
-              <div className="goal-q">
-                Attendance, last 8 weeks:{" "}
-                <strong>{ctx.recent_attendance.length}</strong> classes
-                {missing.has("recent_attendance") && <span className="pill active" style={{ marginLeft: 8 }}>not loaded</span>}
-                {ctx.recent_attendance.length > 0 && (
-                  <button className="btn-link" style={{ marginLeft: 10 }} onClick={() => setShowAttendance((s) => !s)}>
-                    {showAttendance ? "Hide" : "Show"}
-                  </button>
-                )}
-              </div>
-              {showAttendance && (
-                <table className="usage-table" style={{ marginTop: 8 }}>
-                  <thead>
-                    <tr><th>Date</th><th>Day</th><th>Class</th><th>Category</th><th>Time</th></tr>
-                  </thead>
-                  <tbody>
-                    {ctx.recent_attendance.map((a, i) => (
-                      <tr key={i}>
-                        <td>{a.date}</td>
-                        <td>{new Date(a.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })}</td>
-                        <td>{a.class_name || "—"}</td>
-                        <td>{a.category}</td>
-                        <td>{a.start_time || "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              {ctx.booked_class_ids.length > 0 && (
-                <div className="sub" style={{ marginTop: 6 }}>
-                  {ctx.booked_class_ids.length} upcoming booking(s) will be excluded from the picks.
-                </div>
-              )}
-            </div>
-
-            {Object.keys(loaded.crm_keys || {}).length > 0 && (
-              <details style={{ marginTop: 12 }}>
-                <summary className="sub" style={{ cursor: "pointer" }}>Fields returned by the CRM (names only)</summary>
-                {Object.entries(loaded.crm_keys).map(([tool, keys]) => (
-                  <div key={tool} className="sub" style={{ marginTop: 6 }}>
-                    <strong>{tool}:</strong> {keys.join(", ")}
-                  </div>
-                ))}
-              </details>
-            )}
-          </section>
-
-          <div className="row">
-            <button className="btn" onClick={handleGenerate} disabled={generating}>
-              {generating ? "Generating…" : result ? "Generate again" : "Generate recommendation"}
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* Step 3: the result */}
+      {/* Step 2: the result */}
       {result && (
         <div className="goal-result">
           <div className="goal-result-head">
@@ -327,6 +205,25 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
           </div>
           <div className="sub">Valid until {new Date(result.expires_at).toLocaleString()}</div>
 
+          {result.reasoning?.length > 0 && (
+            <div className="goal-reasoning" style={{ marginTop: 12 }}>
+              <div className="goal-reasoning-title">Reasoning</div>
+              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                {result.reasoning.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="sub" style={{ marginTop: 10 }}>
+            {result.usage
+              ? `Tokens: ${result.usage.input_tokens} in / ${result.usage.output_tokens} out` +
+                (result.usage.thinking_tokens ? ` / ${result.usage.thinking_tokens} thinking` : "") +
+                ` · ${result.usage.total_tokens} total · ${result.usage.model}`
+              : "Tokens: none used (template wording, no model call)"}
+          </div>
+
           <button className="btn-link" style={{ marginTop: 8 }} onClick={() => setShowRaw((s) => !s)}>
             {showRaw ? "Hide" : "Show"} raw response
           </button>
@@ -337,8 +234,185 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
           )}
         </div>
       )}
+
+      {/* Step 3: what the CRM returned for this member */}
+      {loaded && ctx && result && (
+        <>
+          {loaded.notes.length > 0 && (
+            <div className="retest-banner">
+              {loaded.notes.map((n, i) => (
+                <div key={i}>{n}</div>
+              ))}
+            </div>
+          )}
+
+          <section className="goal-section">
+            <div className="goal-section-title">Member details from the CRM</div>
+            {SHOW_ASSESSMENTS && missing.size > 0 && (
+              <div className="sub" style={{ marginBottom: 10 }}>
+                Highlighted fields were not found in the CRM. Set them by hand to test.
+              </div>
+            )}
+            {SHOW_ASSESSMENTS && <div className="goal-grid">
+              {/* Goal, exercise frequency and health condition are not used yet; recommendations use attendance only.
+              <Field label="Goal" missing={missing.has("goal")}>
+                <select className="goal-select" value={ctx.goal || ""} onChange={(e) => set({ goal: e.target.value || null })}>
+                  <option value="">— Not specified —</option>
+                  {options.goals.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Exercise frequency" missing={missing.has("frequency_per_week")}>
+                <select
+                  className="goal-select"
+                  value={ctx.frequency_per_week || ""}
+                  onChange={(e) => set({ frequency_per_week: e.target.value || null })}
+                >
+                  <option value="">— Not specified —</option>
+                  {options.frequencies.map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Health condition (any other than None)" missing={missing.has("has_health_condition")}>
+                <label className="goal-check" style={{ margin: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={!!ctx.has_health_condition}
+                    onChange={(e) => set({ has_health_condition: e.target.checked })}
+                  />
+                  <span>Has a condition (limits the picks to gentle classes)</span>
+                </label>
+              </Field>
+              */}
+              <Field label="Assessments done" missing={missing.has("assessments_done")}>
+                <div className="goal-chips">
+                  {options.assessments.map((a) => {
+                    const on = ctx.assessments_done.includes(a);
+                    return (
+                      <button
+                        key={a}
+                        type="button"
+                        className={`goal-chip${on ? " on" : ""}`}
+                        onClick={() =>
+                          set({ assessments_done: on ? ctx.assessments_done.filter((x) => x !== a) : [...ctx.assessments_done, a] })
+                        }
+                      >
+                        {a}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+            </div>}
+
+            {ctx.attendance_summary && (
+              <div style={{ marginTop: 14 }}>
+                <div className="goal-q">
+                  Attendance summary:{" "}
+                  <strong>{ctx.attendance_summary.total_attended}</strong> classes
+                  {ctx.attendance_summary.start_date && ctx.attendance_summary.end_date &&
+                    ` (${ctx.attendance_summary.start_date} → ${ctx.attendance_summary.end_date})`}
+                  {ctx.attendance_summary.favourite_time && ` · favourite time ${ctx.attendance_summary.favourite_time}`}
+                </div>
+                <div className="grid-two" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginTop: 8 }}>
+                  <table className="usage-table">
+                    <thead><tr><th>Category</th><th>Attended</th></tr></thead>
+                    <tbody>
+                      {ctx.attendance_summary.disciplines.map((d) => (
+                        <tr key={d.discipline_name}><td>{d.discipline_name}</td><td>{d.attended}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <table className="usage-table">
+                    <thead><tr><th>Class</th><th>Attended</th></tr></thead>
+                    <tbody>
+                      {ctx.attendance_summary.classes.map((c) => (
+                        <tr key={`${c.class_id}-${c.class_name}`}><td>{c.class_name}</td><td>{c.attended}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {ctx.recent_attendance.length === 0 && ctx.booked_class_ids.length === 0 && (
+                  <div className="sub" style={{ marginTop: 6 }}>
+                    The CRM summary has no visit dates or upcoming bookings, so usual weekdays are not detected and
+                    already-booked classes are not excluded.
+                  </div>
+                )}
+              </div>
+            )}
+            {ctx.attendance_summary && missing.has("attendance_summary") && (
+              <span className="pill active">not loaded</span>
+            )}
+
+            {ctx.recent_attendance.length > 0 && <div style={{ marginTop: 14 }}>
+              <div className="goal-q">
+                Attendance, last 8 weeks:{" "}
+                <strong>{ctx.recent_attendance.length}</strong> classes
+                {missing.has("recent_attendance") && <span className="pill active" style={{ marginLeft: 8 }}>not loaded</span>}
+                {ctx.recent_attendance.length > 0 && (
+                  <button className="btn-link" style={{ marginLeft: 10 }} onClick={() => setShowAttendance((s) => !s)}>
+                    {showAttendance ? "Hide" : "Show"}
+                  </button>
+                )}
+              </div>
+              {showAttendance && (
+                <table className="usage-table" style={{ marginTop: 8 }}>
+                  <thead>
+                    <tr><th>Date</th><th>Class</th><th>Category</th><th>Time</th></tr>
+                  </thead>
+                  <tbody>
+                    {ctx.recent_attendance.map((a, i) => (
+                      <tr key={i}>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {a.date} ({new Date(a.date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" })})
+                        </td>
+                        <td>{a.class_name || "—"}</td>
+                        <td>{a.category}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>{toAmPm(a.start_time)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {ctx.booked_class_ids.length > 0 && (
+                <div className="sub" style={{ marginTop: 6 }}>
+                  {ctx.booked_class_ids.length} upcoming booking(s) will be excluded from the picks.
+                </div>
+              )}
+            </div>}
+
+            {Object.keys(loaded.crm_keys || {}).length > 0 && (
+              <details style={{ marginTop: 12 }}>
+                <summary className="sub" style={{ cursor: "pointer" }}>Fields returned by the CRM (names only)</summary>
+                {Object.entries(loaded.crm_keys).map(([tool, keys]) => (
+                  <div key={tool} className="sub" style={{ marginTop: 6 }}>
+                    <strong>{tool}:</strong> {keys.join(", ")}
+                  </div>
+                ))}
+              </details>
+            )}
+          </section>
+
+          <div className="row">
+            <button className="btn" onClick={handleGenerate} disabled={generating}>
+              {generating ? "Generating…" : result ? "Generate again" : "Generate recommendation"}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+// "07:30" or "18:05:00" -> "7:30 AM" / "6:05 PM"; anything else is shown as given.
+function toAmPm(raw) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(raw || "");
+  if (!m) return raw || "—";
+  const h = Number(m[1]);
+  if (h > 23) return raw;
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
 function Field({ label, missing, children }) {

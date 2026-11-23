@@ -42,6 +42,9 @@ export default function AgentsPage() {
         <div className="topbar-brand-row">
           <img src="/logo.png" alt="Reset Fitness" className="topbar-logo" />
           <div className="row">
+            <button className="btn-link" onClick={() => router.push("/observability")}>
+              Observability
+            </button>
             <button className="btn-link" onClick={handleLogout}>
               Log out
             </button>
