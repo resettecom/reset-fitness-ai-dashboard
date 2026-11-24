@@ -42,7 +42,7 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [showRaw, setShowRaw] = useState(false);
-  const [showAttendance, setShowAttendance] = useState(false);
+  const [showAttendance, setShowAttendance] = useState(true);
 
   // Saving the wording prompt changes the output: drop the old result.
   useEffect(() => {
@@ -346,9 +346,41 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
               <span className="pill active">not loaded</span>
             )}
 
+            <div style={{ marginTop: 14 }}>
+              <div className="goal-q">
+                Already booked: <strong>{(loaded.upcoming_bookings || []).length}</strong> upcoming class
+                {(loaded.upcoming_bookings || []).length === 1 ? "" : "es"}
+                {missing.has("booked_class_ids") && <span className="pill active" style={{ marginLeft: 8 }}>not loaded</span>}
+              </div>
+              {(loaded.upcoming_bookings || []).length > 0 ? (
+                <>
+                  <table className="usage-table" style={{ marginTop: 8 }}>
+                    <thead>
+                      <tr><th>Date</th><th>Class</th><th>Category</th><th>Time</th></tr>
+                    </thead>
+                    <tbody>
+                      {loaded.upcoming_bookings.map((b, i) => (
+                        <tr key={i}>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            {b.date} ({new Date(b.date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" })})
+                          </td>
+                          <td>{b.class_name || "—"}</td>
+                          <td>{b.category}</td>
+                          <td style={{ whiteSpace: "nowrap" }}>{toAmPm(b.start_time)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="sub" style={{ marginTop: 6 }}>No picks are made on these days.</div>
+                </>
+              ) : (
+                !missing.has("booked_class_ids") && <div className="sub" style={{ marginTop: 6 }}>No upcoming bookings.</div>
+              )}
+            </div>
+
             {ctx.recent_attendance.length > 0 && <div style={{ marginTop: 14 }}>
               <div className="goal-q">
-                Attendance, last 8 weeks:{" "}
+                Attendance history:{" "}
                 <strong>{ctx.recent_attendance.length}</strong> classes
                 {missing.has("recent_attendance") && <span className="pill active" style={{ marginLeft: 8 }}>not loaded</span>}
                 {ctx.recent_attendance.length > 0 && (
@@ -375,11 +407,6 @@ export default function RecommendationPanel({ agentId, saveVersion }) {
                     ))}
                   </tbody>
                 </table>
-              )}
-              {ctx.booked_class_ids.length > 0 && (
-                <div className="sub" style={{ marginTop: 6 }}>
-                  {ctx.booked_class_ids.length} upcoming booking(s) will be excluded from the picks.
-                </div>
               )}
             </div>}
 
