@@ -224,15 +224,10 @@ export default function ObservabilityPage() {
   );
 }
 
-function pct(n) {
-  return `${Math.round(n * 100)}%`;
-}
-
 function GovernanceSections({ gov }) {
   const budget = gov.budget;
   const used = budget.used_today || 0;
   const share = budget.daily_budget ? Math.min(used / budget.daily_budget, 1) : 0;
-  const outcomes = gov.outcomes;
 
   return (
     <>
@@ -273,42 +268,6 @@ function GovernanceSections({ gov }) {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
-
-      <div className="card">
-        <h2>Outcomes</h2>
-        <div className="sub" style={{ marginBottom: 10 }}>
-          Of the recommendations served in the last {outcomes.days} days, how many the member booked or attended. The
-          ProfitConnect backend reports these through <code>POST /v1/recommendations/&#123;id&#125;/feedback</code>.
-        </div>
-        {outcomes.unavailable ? (
-          <div className="error-box">Outcome data could not be read from the database.</div>
-        ) : outcomes.served === 0 ? (
-          <div className="empty-state">No recommendations stored yet.</div>
-        ) : (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-              <StatCard label="Served" value={outcomes.served} />
-              <StatCard label="Booked or attended" value={outcomes.acted_on} />
-              <StatCard label="Rate" value={pct(outcomes.rate)} />
-            </div>
-            <div style={{ overflowX: "auto", marginTop: 12 }}>
-              <table className="usage-table">
-                <thead>
-                  <tr><th>Reason</th><th>Wording</th><th>Served</th><th>Booked / attended</th><th>Rate</th><th>Dismissed</th></tr>
-                </thead>
-                <tbody>
-                  {outcomes.groups.map((g) => (
-                    <tr key={`${g.reason_code}-${g.copy_source}`}>
-                      <td>{g.reason_code}</td><td>{g.copy_source}</td><td>{g.served}</td>
-                      <td>{g.acted_on}</td><td>{pct(g.rate)}</td><td>{g.dismissed}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
         )}
       </div>
 
