@@ -45,6 +45,9 @@ export default function AgentsPage() {
             <button className="btn-link" onClick={() => router.push("/observability")}>
               Observability
             </button>
+            <button className="btn-link" onClick={() => router.push("/load-tests")}>
+              Load tests
+            </button>
             <button className="btn-link" onClick={handleLogout}>
               Log out
             </button>

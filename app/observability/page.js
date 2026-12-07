@@ -82,9 +82,14 @@ export default function ObservabilityPage() {
     <div className="page">
       <div className="topbar">
         <div>
-          <button className="btn-link" onClick={() => router.push("/agents")}>
-            ← All agents
-          </button>
+          <div className="row">
+            <button className="btn-link" onClick={() => router.push("/agents")}>
+              ← All agents
+            </button>
+            <button className="btn-link" onClick={() => router.push("/load-tests")}>
+              Load tests →
+            </button>
+          </div>
           <h1 style={{ marginTop: 8 }}>Observability</h1>
           <div className="sub">
             Service health and recent activity
